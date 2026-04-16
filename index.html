@@ -2,19 +2,58 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toddler Matching Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Matching Game">
+    <meta name="theme-color" content="#6C63FF">
+    <title>Matching Game</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Toddler Matching Game</h1>
-    <div id="target" class="target-area"></div>
-    <div id="options" class="options-area">
-        <div class="option" draggable="true"></div>
-        <div class="option" draggable="true"></div>
-        <div class="option" draggable="true"></div>
+    <div class="game-wrapper">
+
+        <header class="game-header">
+            <div class="stat-box">
+                <span class="stat-value" id="score">0</span>
+                <span class="stat-label">Score</span>
+            </div>
+            <h1 class="game-title">Matching Game</h1>
+            <div class="stat-box">
+                <span class="stat-value" id="round">1</span>
+                <span class="stat-label">Round</span>
+            </div>
+        </header>
+
+        <main class="game-main">
+
+            <div class="category-pill">
+                <span id="category-label">Loading…</span>
+            </div>
+
+            <div class="target-wrapper">
+                <p class="prompt-text">Find the match</p>
+                <div id="target" class="target-area"></div>
+            </div>
+
+            <div id="options" class="options-area">
+                <div class="option" draggable="true"></div>
+                <div class="option" draggable="true"></div>
+                <div class="option" draggable="true"></div>
+            </div>
+
+        </main>
+
     </div>
-    <div id="message"></div>
+
+    <!-- Feedback overlay -->
+    <div id="message" class="feedback-overlay">
+        <div class="feedback-card">
+            <div class="feedback-icon" id="feedback-icon"></div>
+            <div class="feedback-text" id="feedback-text"></div>
+        </div>
+    </div>
+
     <audio id="bgMusic" src="music.wav" loop></audio>
     <script src="script.js"></script>
 </body>

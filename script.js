@@ -1,118 +1,212 @@
-// Game data
-const data = { // Like a big box holding lists
-    numbers: Array.from({ length: 30 }, (_, i) => i + 1), // Creates [1, 2, ..., 30]
-    letters: Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)), // ['A', ..., 'Z']
-    shapes: ['circle', 'square', 'triangle', 'rectangle', 'diamond', 'semicircle', 'oval', 'heart', 'star', 'trapezoid', 'parallelogram'],
-    animals: ['🐘', '🦁', '🐻', '🐸', '🐱', '🐶', '🐰', '🦊', '🐼', '🐮'],
-    cars: ['🚗', '🚙', '🚓', '🚕', '🚐', '🚚', '🚜', '🏎️', '🚑', '🚒'],
-    airplanes: ['✈️', '🛩️', '🛫', '🛬', '🚀', '🛸', '✈️', '🛩️', '🚁', '🪂'],
-    fruits: ['🍎', '🍌', '🍇', '🍓', '🍉', '🍊', '🍍', '🥝', '🍒', '🥭'],
-    toys: ['🪀', '🧸', '🎲', '🏀', '⚽', '🎸', '🎮', '🩰', '🪁', '🎡']
+// =========================================================
+//  GAME DATA
+// =========================================================
+const data = {
+    numbers:   Array.from({ length: 30 }, (_, i) => i + 1),
+    letters:   Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)),
+    shapes:    ['circle', 'square', 'triangle', 'rectangle', 'diamond',
+                'semicircle', 'oval', 'heart', 'star', 'trapezoid', 'parallelogram'],
+    animals:   ['🐘', '🦁', '🐻', '🐸', '🐱', '🐶', '🐰', '🦊', '🐼', '🐮'],
+    cars:      ['🚗', '🚙', '🚓', '🚕', '🚐', '🚚', '🚜', '🏎️', '🚑', '🚒'],
+    airplanes: ['✈️', '🛩️', '🛫', '🛬', '🚀', '🛸', '🚁', '🪂', '🛶', '⛵'],
+    fruits:    ['🍎', '🍌', '🍇', '🍓', '🍉', '🍊', '🍍', '🥝', '🍒', '🥭'],
+    toys:      ['🪀', '🧸', '🎲', '🏀', '⚽', '🎸', '🎮', '🩰', '🪁', '🎡']
 };
 
-// Grab HTML elements
-const target = document.getElementById('target'); // Finds the target box
-const optionElements = document.querySelectorAll('.option'); // Finds all 3 options
-const bgMusic = document.getElementById('bgMusic'); // Finds the music player
+// Human-readable category names
+const categoryNames = {
+    numbers:   'Numbers',
+    letters:   'Letters',
+    shapes:    'Shapes',
+    animals:   'Animals',
+    cars:      'Vehicles',
+    airplanes: 'Aircraft',
+    fruits:    'Fruits',
+    toys:      'Toys'
+};
 
-// Picks a random item from a list
+// =========================================================
+//  STATE
+// =========================================================
+let scoreCount  = 0;
+let roundCount  = 1;
+let isAnimating = false;   // guard – ignores taps during feedback
+
+// =========================================================
+//  DOM REFERENCES
+// =========================================================
+const target         = document.getElementById('target');
+const optionElements = document.querySelectorAll('.option');
+const bgMusic        = document.getElementById('bgMusic');
+const scoreEl        = document.getElementById('score');
+const roundEl        = document.getElementById('round');
+const categoryLabel  = document.getElementById('category-label');
+const feedbackOverlay = document.getElementById('message');
+const feedbackIcon   = document.getElementById('feedback-icon');
+const feedbackText   = document.getElementById('feedback-text');
+
+// =========================================================
+//  HELPERS
+// =========================================================
 function getRandomItem(array) {
-    return array[Math.floor(Math.random() * array.length)]; // Random index
+    return array[Math.floor(Math.random() * array.length)];
 }
 
-// Shows win/lose message
-function showMessage(type) {
-    const message = document.getElementById('message'); // Finds message box
-    message.style.display = 'block'; // Shows it
-    if (type === 'correct') { // If right
-        message.textContent = 'Great Job!'; // Text
-        message.style.backgroundColor = '#90ee90'; // Green
-        message.className = 'check'; // Adds check mark
-    } else { // If wrong
-        message.textContent = 'Try Again!';
-        message.style.backgroundColor = '#ff6347'; // Red
-        message.className = 'xmark'; // Adds X
+/** Briefly scale-bounces a stat number to draw attention. */
+function bumpStat(el) {
+    el.classList.remove('bump');
+    // Force reflow so the class re-triggers
+    void el.offsetWidth;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 300);
+}
+
+// =========================================================
+//  FEEDBACK
+// =========================================================
+function showFeedback(type) {
+    isAnimating = true;
+
+    // Lock all options
+    optionElements.forEach(o => o.classList.add('disabled'));
+
+    const isCorrect = type === 'correct';
+
+    feedbackIcon.textContent = isCorrect ? '⭐' : '💪';
+    feedbackText.textContent = isCorrect ? 'Great Job!'  : 'Try Again!';
+
+    feedbackOverlay.classList.remove('correct', 'wrong');
+    feedbackOverlay.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    // Trigger visible state on next frame so CSS transition fires
+    requestAnimationFrame(() => {
+        feedbackOverlay.classList.add('visible');
+    });
+
+    // Haptic feedback (supported on iOS 13+ in PWA mode)
+    if (navigator.vibrate) {
+        navigator.vibrate(isCorrect ? [50, 30, 50] : 100);
     }
-    setTimeout(() => { // Hides after 2 seconds
-        message.style.display = 'none';
-        message.className = '';
-    }, 2000);
+
+    setTimeout(() => {
+        feedbackOverlay.classList.remove('visible');
+
+        if (isCorrect) {
+            // Wait for overlay to fade out, then start next round
+            setTimeout(startRound, 250);
+        } else {
+            // Re-enable options so the player can try again
+            optionElements.forEach(o => o.classList.remove('disabled'));
+            isAnimating = false;
+        }
+    }, 1800);
 }
 
-// Starts a new game round
+// =========================================================
+//  ROUND SETUP
+// =========================================================
 function startRound() {
-    const categories = Object.keys(data); // Gets list names (e.g., 'numbers')
-    const category = getRandomItem(categories); // Picks one
-    const correctAnswer = getRandomItem(data[category]); // Picks an item
-    target.textContent = correctAnswer; // Shows it in target
-    target.dataset.category = category; // Stores category
+    isAnimating = false;
 
-    let options = [correctAnswer]; // Starts with right answer
-    while (options.length < 3) { // Adds 2 more
-        const randomItem = getRandomItem(data[category]);
-        if (!options.includes(randomItem)) options.push(randomItem); // No duplicates
+    const categories   = Object.keys(data);
+    const category     = getRandomItem(categories);
+    const correctAnswer = getRandomItem(data[category]);
+
+    // Update header displays
+    categoryLabel.textContent = categoryNames[category] || category;
+    roundEl.textContent       = roundCount;
+
+    // Build three options: 1 correct + 2 unique distractors from same category
+    let options = [correctAnswer];
+    while (options.length < 3) {
+        const pick = getRandomItem(data[category]);
+        if (!options.includes(pick)) options.push(pick);
     }
-    options = options.sort(() => Math.random() - 0.5); // Shuffles
+    options = options.sort(() => Math.random() - 0.5);
 
-    optionElements.forEach((option, index) => { // Fills options
-        option.textContent = options[index];
-        option.dataset.category = category;
-        applyShapeStyle(option, options[index]);
-    });
+    // Populate target
+    target.textContent       = correctAnswer;
+    target.dataset.category  = category;
     applyShapeStyle(target, correctAnswer);
+
+    // Populate option cards
+    optionElements.forEach((opt, i) => {
+        opt.textContent      = options[i];
+        opt.dataset.category = category;
+        opt.classList.remove('disabled', 'new-round');
+        applyShapeStyle(opt, options[i]);
+    });
+
+    // Slide-in animation on the new content
+    requestAnimationFrame(() => {
+        target.classList.add('new-round');
+        optionElements.forEach(o => o.classList.add('new-round'));
+    });
 }
 
-// Sets shape styles
 function applyShapeStyle(element, value) {
-    element.className = element.id === 'target' ? 'target-area' : 'option'; // Resets
-    if (element.dataset.category === 'shapes') { // Only for shapes
-        element.classList.add(value); // Adds shape class
+    // Reset to base class, then add shape modifier if needed
+    element.className = element.id === 'target' ? 'target-area' : 'option';
+    if (element.dataset.category === 'shapes') {
+        element.classList.add(value);
     }
 }
 
-// Drag for desktop
-optionElements.forEach(option => {
-    option.addEventListener('dragstart', (e) => { // When drag starts
-        e.dataTransfer.setData('text', e.target.textContent); // Stores text
-    });
-});
-
-target.addEventListener('dragover', (e) => { // Allows dropping
-    e.preventDefault();
-});
-
-target.addEventListener('drop', (e) => { // When dropped
-    e.preventDefault();
-    const draggedItem = e.dataTransfer.getData('text');
-    handleSelection(draggedItem);
-});
-
-// Click for desktop and mobile
-optionElements.forEach(option => {
-    option.addEventListener('click', (e) => { // When clicked/tapped
-        handleSelection(option.textContent);
-    });
-});
-
-// Checks if selection is correct
+// =========================================================
+//  SELECTION HANDLER
+// =========================================================
 function handleSelection(selectedItem) {
-    if (selectedItem === target.textContent) { // If match
-        showMessage('correct');
-        setTimeout(startRound, 2000); // New round after delay
+    if (isAnimating) return;
+
+    if (selectedItem === target.textContent) {
+        scoreCount++;
+        roundCount++;
+        scoreEl.textContent = scoreCount;
+        bumpStat(scoreEl);
+        showFeedback('correct');
     } else {
-        showMessage('wrong');
+        showFeedback('wrong');
     }
 }
 
-// Plays music
-bgMusic.volume = 0.5; // Half volume
-bgMusic.play().then(() => { // Tries to play
-    console.log("Background music (.wav) started successfully!");
-}).catch(error => { // If blocked
-    console.log("Music failed to start:", error);
-    document.addEventListener('click', () => { // Plays on click
-        bgMusic.play().then(() => console.log("Music started on click!")).catch(err => console.log("Click play failed:", err));
-    }, { once: true });
+// =========================================================
+//  DRAG  (desktop)
+// =========================================================
+optionElements.forEach(opt => {
+    opt.addEventListener('dragstart', e => {
+        if (isAnimating) { e.preventDefault(); return; }
+        e.dataTransfer.setData('text', e.target.textContent);
+    });
 });
 
-startRound(); // Starts the game
+target.addEventListener('dragover', e => e.preventDefault());
+
+target.addEventListener('drop', e => {
+    e.preventDefault();
+    if (isAnimating) return;
+    handleSelection(e.dataTransfer.getData('text'));
+});
+
+// =========================================================
+//  TAP / CLICK  (mobile + desktop)
+// =========================================================
+optionElements.forEach(opt => {
+    opt.addEventListener('click', () => {
+        if (isAnimating || opt.classList.contains('disabled')) return;
+        handleSelection(opt.textContent);
+    });
+});
+
+// =========================================================
+//  BACKGROUND MUSIC
+// =========================================================
+bgMusic.volume = 0.5;
+bgMusic.play().catch(() => {
+    // Browsers block autoplay – start on first user interaction instead
+    document.addEventListener('click', () => bgMusic.play().catch(() => {}), { once: true });
+});
+
+// =========================================================
+//  START
+// =========================================================
+startRound();
