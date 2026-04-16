@@ -1,92 +1,410 @@
-body { /* Styles the whole page */
-    font-family: Arial, Helvetica, sans-serif; /* Uses easy-to-read fonts */
-    text-align: center; /* Centers everything */
-    background-color: #CDE8E5; /* Light teal background */
-    position: relative; /* Helps position #message absolutely */
+/* =========================================================
+   RESET & CUSTOM PROPERTIES
+   ========================================================= */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
-h1 { /* Styles the title */
-    color: #4D869C; /* Teal color */
-    font-size: 2em; /* Twice normal text size */
+:root {
+    /* Brand */
+    --clr-bg-top:    #667EEA;
+    --clr-bg-bot:    #764BA2;
+
+    /* Cards */
+    --clr-card:      rgba(255, 255, 255, 0.97);
+    --clr-glass:     rgba(255, 255, 255, 0.18);
+
+    /* Options – one colour per card slot */
+    --clr-opt-1:     #FF6584;
+    --clr-opt-2:     #6C63FF;
+    --clr-opt-3:     #FF9F43;
+
+    /* Feedback */
+    --clr-correct:   #2ECC71;
+    --clr-wrong:     #E74C3C;
+
+    /* Text */
+    --clr-white:     #FFFFFF;
+    --clr-dark:      #1A1A2E;
+
+    /* Elevation */
+    --shadow-sm:  0 2px 8px  rgba(0, 0, 0, 0.14);
+    --shadow-md:  0 4px 20px rgba(0, 0, 0, 0.18);
+    --shadow-lg:  0 8px 40px rgba(0, 0, 0, 0.22);
+
+    /* Radii */
+    --r-sm:  12px;
+    --r-md:  20px;
+    --r-lg:  28px;
+    --r-pill: 100px;
+
+    /* iOS safe areas */
+    --safe-t: env(safe-area-inset-top,    0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left,   0px);
+    --safe-r: env(safe-area-inset-right,  0px);
+
+    /* Spring easing */
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease:   cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.target-area { /* Styles the target box */
-    width: 350px; /* 350 pixels wide */
-    height: 350px; /* 350 pixels tall */
-    margin: 20px auto; /* 20px top/bottom, centered horizontally */
-    background-color: #d3d3d3; /* Light gray */
-    border: 2px dashed #4D869C; /* Dashed teal border */
-    display: flex; /* Flexbox for centering content */
-    align-items: center; /* Vertically centers text */
-    justify-content: center; /* Horizontally centers text */
-    font-size: 3em; /* Big text */
-    overflow: hidden; /* Hides text that spills out */
+/* =========================================================
+   BASE
+   ========================================================= */
+html {
+    height: 100%;
+    /* Prevent iOS rubber-band scrolling */
+    overflow: hidden;
+    touch-action: none;
 }
 
-.options-area { /* Container for options */
-    display: flex; /* Lines up options horizontally */
-    justify-content: center; /* Centers them */
-    margin-top: 50px; /* Space above */
-    gap: 20px; /* Space between options */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Rounded',
+                 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+
+    height: 100%;
+    /* Fallback then modern dynamic viewport */
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    background: linear-gradient(160deg, var(--clr-bg-top) 0%, var(--clr-bg-bot) 100%);
+
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+
+    padding-top:    var(--safe-t);
+    padding-bottom: var(--safe-b);
+    padding-left:   var(--safe-l);
+    padding-right:  var(--safe-r);
+
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
 }
 
-.option { /* Each option box */
-    width: 150px; /* 150 pixels wide */
-    height: 150px; /* 150 pixels tall */
-    background-color: #87ceeb; /* Light blue */
-    border: 2px solid #4682b4; /* Solid teal border */
-    display: flex; /* Centers content */
+/* =========================================================
+   LAYOUT WRAPPER
+   ========================================================= */
+.game-wrapper {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px;
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 4px 10px;
+    flex-shrink: 0;
+}
+
+.game-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--clr-white);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.stat-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 58px;
+    padding: 8px 14px;
+    background: var(--clr-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: var(--r-sm);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--clr-white);
+    line-height: 1;
+    transition: transform 0.25s var(--spring);
+}
+
+.stat-value.bump {
+    transform: scale(1.45);
+}
+
+.stat-label {
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.72);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+/* =========================================================
+   MAIN GAME AREA
+   ========================================================= */
+.game-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 12px;
+    padding: 4px 0 16px;
+    overflow: hidden;
+}
+
+/* =========================================================
+   CATEGORY PILL
+   ========================================================= */
+.category-pill {
+    padding: 6px 20px;
+    background: var(--clr-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: var(--r-pill);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    flex-shrink: 0;
+}
+
+#category-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--clr-white);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+}
+
+/* =========================================================
+   TARGET AREA
+   ========================================================= */
+.target-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.prompt-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+    letter-spacing: 0.2px;
+}
+
+.target-area {
+    /* Responsive size: comfortable on small phones, larger on big ones */
+    width:  min(220px, 54vw);
+    height: min(220px, 54vw);
+
+    background: var(--clr-card);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-lg), 0 0 0 3px rgba(255, 255, 255, 0.35);
+
+    display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 2em; /* Medium-big text */
-    cursor: pointer; /* Hand cursor for clicking */
-    position: relative; /* For positioning */
-    overflow: hidden; /* Hides overflow */
+
+    font-size: clamp(2.8rem, 13vw, 5.5rem);
+    font-weight: 900;
+    color: var(--clr-dark);
+
+    overflow: hidden;
+    transition: transform 0.15s var(--ease);
 }
 
-.option:hover, .option:active { /* When hovered or tapped */
-    background-color: #add8e6; /* Lighter blue */
+/* =========================================================
+   OPTIONS AREA
+   ========================================================= */
+.options-area {
+    display: flex;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 18px);
+    width: 100%;
+    flex-shrink: 0;
 }
 
-/* Message styling */
-#message { /* Feedback box */
-    position: absolute; /* Floats over everything */
-    top: 50%; left: 50%; /* Middle of screen */
-    transform: translate(-50%, -50%); /* Centers it exactly */
-    font-size: 2em;
-    padding: 20px; /* Space inside */
-    border-radius: 10px; /* Rounded corners */
-    display: none; /* Hidden until needed */
+/* =========================================================
+   OPTION CARDS
+   ========================================================= */
+.option {
+    width:  clamp(92px, 27vw, 138px);
+    height: clamp(92px, 27vw, 138px);
+
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: clamp(1.9rem, 7.5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--clr-white);
+
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+
+    /* Prevent iOS double-tap zoom delay */
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+
+    transition: transform 0.18s var(--spring), box-shadow 0.18s var(--ease),
+                opacity 0.2s var(--ease);
 }
 
-/* Check and X marks */
-.check::before, .xmark::before { /* Adds symbols */
-    position: absolute;
-    font-size: 3em;
-    transform: translateZ(10px); /* 3D effect */
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); /* Shadow for depth */
-    animation: pop 0.5s ease-out; /* Pop animation */
-}
-.check::before { content: '✔'; color: #32cd32; } /* Green check */
-.xmark::before { content: '✘'; color: #ff0000; } /* Red X */
+/* Per-slot colours */
+.option:nth-child(1) { background: var(--clr-opt-1); }
+.option:nth-child(2) { background: var(--clr-opt-2); }
+.option:nth-child(3) { background: var(--clr-opt-3); }
 
-@keyframes pop { /* Animation definition */
-    0% { transform: scale(0.5) translateZ(0); } /* Start small */
-    100% { transform: scale(1) translateZ(10px); } /* Grow to normal */
+/* Press state */
+.option:active {
+    transform: scale(0.91);
+    box-shadow: var(--shadow-sm);
 }
 
-/* Smooth color change */
-.option, .target-area { transition: background-color 0.3s ease; }
+/* Disabled during feedback */
+.option.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
 
-/* Shape styles */
-.circle { border-radius: 50%; } /* Round */
-.square { /* Default */ }
-.triangle { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); } /* Cuts into triangle */
-.rectangle { width: 180px; height: 100px; } /* Wider than tall */
-.diamond { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); } /* Diamond cut */
-.semicircle { clip-path: circle(50% at 50% 100%); } /* Half circle */
-.oval { border-radius: 75% / 50%; } /* Taller oval */
-.heart { clip-path: polygon(50% 20%, 70% 0%, 100% 20%, 100% 60%, 50% 100%, 0% 60%, 0% 20%, 30% 0%); } /* Heart shape */
-.star { clip-path: polygon(50% 0%, 61% 38%, 98% 38%, 68% 62%, 79% 100%, 50% 78%, 21% 100%, 32% 62%, 2% 38%, 39% 38%); } /* Star cut */
-.trapezoid { clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); } /* Trapezoid */
-.parallelogram { clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 40% 100%); } /* Slanted rectangle */
+/* =========================================================
+   SHAPES  (applied on top of target-area or .option)
+   ========================================================= */
+.circle      { border-radius: 50%; }
+.square      { /* default box */ }
+.triangle    { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+.rectangle   { width: clamp(120px, 36vw, 180px); height: clamp(68px, 18vw, 100px); }
+.diamond     { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+.semicircle  { clip-path: circle(50% at 50% 100%); }
+.oval        { border-radius: 75% / 50%; }
+.heart       { clip-path: polygon(50% 20%, 70% 0%, 100% 20%, 100% 60%,
+                                   50% 100%, 0% 60%, 0% 20%, 30% 0%); }
+.star        { clip-path: polygon(50% 0%, 61% 38%, 98% 38%, 68% 62%,
+                                   79% 100%, 50% 78%, 21% 100%, 32% 62%,
+                                   2% 38%, 39% 38%); }
+.trapezoid   { clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); }
+.parallelogram { clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 40% 100%); }
+
+/* When target area shows a shape, give it a coloured fill */
+.target-area[class*=" circle"],
+.target-area[class*=" triangle"],
+.target-area[class*=" rectangle"],
+.target-area[class*=" diamond"],
+.target-area[class*=" semicircle"],
+.target-area[class*=" oval"],
+.target-area[class*=" heart"],
+.target-area[class*=" star"],
+.target-area[class*=" trapezoid"],
+.target-area[class*=" parallelogram"] {
+    background: linear-gradient(135deg, var(--clr-bg-top), var(--clr-bg-bot));
+    color: var(--clr-white);
+    font-size: clamp(1rem, 4vw, 1.6rem);
+}
+
+/* =========================================================
+   FEEDBACK OVERLAY
+   ========================================================= */
+.feedback-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    pointer-events: none;
+
+    opacity: 0;
+    transition: opacity 0.2s var(--ease),
+                background 0.2s var(--ease);
+}
+
+.feedback-overlay.visible {
+    pointer-events: all;
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.feedback-card {
+    background: var(--clr-card);
+    border-radius: var(--r-lg);
+    padding: 36px 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-lg);
+
+    transform: scale(0.6) translateY(20px);
+    transition: transform 0.4s var(--spring);
+}
+
+.feedback-overlay.visible .feedback-card {
+    transform: scale(1) translateY(0);
+}
+
+/* Colour tint on the card itself */
+.feedback-overlay.correct .feedback-card {
+    box-shadow: var(--shadow-lg), 0 0 0 3px rgba(46, 204, 113, 0.4);
+}
+.feedback-overlay.wrong .feedback-card {
+    box-shadow: var(--shadow-lg), 0 0 0 3px rgba(231, 76, 60, 0.4);
+}
+
+.feedback-icon {
+    font-size: 62px;
+    line-height: 1;
+}
+
+.feedback-overlay.visible .feedback-icon {
+    animation: popIcon 0.5s var(--spring) forwards;
+}
+
+.feedback-text {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--clr-dark);
+    letter-spacing: -0.3px;
+}
+
+.feedback-overlay.correct .feedback-text { color: #1a7a4a; }
+.feedback-overlay.wrong   .feedback-text { color: #b03a2e; }
+
+@keyframes popIcon {
+    0%   { transform: scale(0.3) rotate(-15deg); opacity: 0; }
+    60%  { transform: scale(1.25) rotate(8deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* =========================================================
+   ROUND TRANSITION
+   ========================================================= */
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+.new-round {
+    animation: fadeSlideIn 0.35s var(--ease) forwards;
+}
